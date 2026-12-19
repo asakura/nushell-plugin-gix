@@ -6,6 +6,8 @@
   ],
   "semanticCommits": "enabled",
   "internalChecksFilter": "strict",
+  "timezone": "UTC",
+  "schedule": ["on monday"],
   "packageRules": [
     {
       "description": "Patch and minor updates of stable (1.0 or later) versions merge once the required checks pass; majors and 0.x versions stay manual",
