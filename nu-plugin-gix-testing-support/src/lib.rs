@@ -28,10 +28,11 @@ pub use self::assertions::{
 };
 pub use self::basic::{
     ANNOTATED_TAG, ANNOTATED_TAG_MESSAGE, ANNOTATED_TAG_REF, BINARY_FILE, BLOB_CONTENT,
-    BinaryTestRepo, CorruptTestRepo, FEATURE_BRANCH, FEATURE_BRANCH_REF, FIRST_COMMIT_MESSAGE,
-    HEAD_FILE, INITIAL_MESSAGE, LIGHT_TAG_REF, LinkedTestRepo, MAILMAP_EMAIL, MAILMAP_NAME,
+    BinaryTestRepo, CRLF_FILE, CorruptTestRepo, ExactBytesTestRepo, FEATURE_BRANCH,
+    FEATURE_BRANCH_REF, FIRST_COMMIT_MESSAGE, HEAD_FILE, INITIAL_MESSAGE, LIGHT_TAG_REF,
+    LinkedTestRepo, MAILMAP_EMAIL, MAILMAP_NAME, NO_NEWLINE_FILE, NON_UTF8_FILE,
     SECOND_COMMIT_MESSAGE, TaggedTestRepo, TestRepo, UnbornTestRepo, bare_repo, binary_repo,
-    corrupt_repo, linked_repo, mailmap_repo, tagged_repo, test_repo, unborn_repo,
+    corrupt_repo, exact_bytes_repo, linked_repo, mailmap_repo, tagged_repo, test_repo, unborn_repo,
 };
 pub use self::engine::{
     custom_value_input, default_plugin_test, discovered_input, gix_error, pin_pwd, plugin_test_for,

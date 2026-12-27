@@ -3,6 +3,7 @@
 use crate::error::FixtureError;
 
 use gix::actor::SignatureRef;
+use gix::bstr::BStr;
 use gix::discover::upwards::{Error as UpwardsError, Options as UpwardsOptions, TrustPolicy};
 use gix::objs::tree::EntryKind;
 use gix::refs::Target;
@@ -178,14 +179,17 @@ pub fn remove_loose_object(dir: &Path, id: gix::ObjectId) -> Result<(), FixtureE
 }
 
 /// Writes a tree holding each `(repository-relative path, blob id)` of `entries`, creating directories on the way.
-pub fn tree_with(
+pub fn tree_with<P>(
     repo: &gix::Repository,
-    entries: &[(&str, gix::ObjectId)],
-) -> Result<gix::ObjectId, FixtureError> {
+    entries: &[(P, gix::ObjectId)],
+) -> Result<gix::ObjectId, FixtureError>
+where
+    P: AsRef<[u8]>,
+{
     let mut editor = repo.edit_tree(repo.object_hash().empty_tree())?;
 
     for (path, blob) in entries {
-        editor.upsert(*path, EntryKind::Blob, *blob)?;
+        editor.upsert(BStr::new(path), EntryKind::Blob, *blob)?;
     }
 
     Ok(editor.write()?.detach())

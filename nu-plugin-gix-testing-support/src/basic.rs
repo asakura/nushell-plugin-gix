@@ -359,6 +359,57 @@ pub fn tagged_repo() -> Result<TaggedTestRepo, FixtureError> {
     })
 }
 
+/// Path of the file with CRLF line endings in [`exact_bytes_repo`].
+pub const CRLF_FILE: &str = "crlf.txt";
+
+/// Path of the file without a final newline in [`exact_bytes_repo`].
+pub const NO_NEWLINE_FILE: &str = "no-newline.txt";
+
+/// Raw filename that cannot be represented by a UTF-8 string.
+pub const NON_UTF8_FILE: &[u8] = b"path-\xff.txt";
+
+/// A throwaway repository with three byte-sensitive entries in its root tree.
+#[derive(Debug)]
+pub struct ExactBytesTestRepo {
+    /// Temporary directory backing this repository.
+    pub dir: TempDir,
+    /// The root commit containing all three entries.
+    pub commit: gix::ObjectId,
+}
+
+impl FixtureRepo for ExactBytesTestRepo {
+    fn dir(&self) -> &TempDir {
+        &self.dir
+    }
+}
+
+/// Commits CRLF content, an unterminated last line and a non-UTF-8 filename.
+///
+/// Write the tree directly so neither checkout filters nor the host filesystem
+/// can normalize the line endings or the filename.
+#[fixture]
+pub fn exact_bytes_repo() -> Result<ExactBytesTestRepo, FixtureError> {
+    let dir = TempDir::new()?;
+    let repo = init_isolated(dir.path(), create::Kind::WithWorktree)?;
+
+    point_head_at(&repo, MAIN_BRANCH)?;
+
+    let crlf = repo.write_blob(b"first\r\nsecond\r\n")?.detach();
+    let no_newline = repo.write_blob(b"first\nsecond")?.detach();
+    let content = repo.write_blob(b"content\n")?.detach();
+    let tree = tree_with(
+        &repo,
+        &[
+            (CRLF_FILE.as_bytes(), crlf),
+            (NO_NEWLINE_FILE.as_bytes(), no_newline),
+            (NON_UTF8_FILE, content),
+        ],
+    )?;
+    let commit = commit_on_head(&repo, "add byte fixtures", tree, COMMITTER_TIME, None)?;
+
+    Ok(ExactBytesTestRepo { dir, commit })
+}
+
 /// Path of the file that [`binary_repo`] commits.
 pub const BINARY_FILE: &str = "bin.dat";
 
@@ -516,6 +567,32 @@ mod tests {
             let repo = corrupt_repo?;
 
             assert_matches!(gix::open(repo.path()), Err(_));
+
+            Ok(())
+        }
+    }
+
+    mod exact_bytes_repo_fixture {
+        use super::*;
+
+        #[rstest]
+        #[case::crlf(b"crlf.txt", b"first\r\nsecond\r\n")]
+        #[case::no_final_newline(b"no-newline.txt", b"first\nsecond")]
+        #[case::non_utf8_path(b"path-\xff.txt", b"content\n")]
+        fn head_preserves_bytes(
+            exact_bytes_repo: Result<ExactBytesTestRepo, FixtureError>,
+            #[case] path: &[u8],
+            #[case] expected: &[u8],
+        ) -> Result<(), TestError> {
+            let fixture = exact_bytes_repo?;
+            let repo = open_isolated(fixture.path())?;
+            let tree = repo.head_commit()?.tree()?;
+            let entry = tree
+                .lookup_entry([path])?
+                .ok_or_else(|| TestError::Failure("missing fixture entry".to_owned()))?;
+            let blob = repo.find_blob(entry.id())?;
+
+            assert_eq!(blob.data.as_slice(), expected);
 
             Ok(())
         }
